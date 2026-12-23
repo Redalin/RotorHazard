@@ -642,7 +642,12 @@ class RHData():
                         'number_laps_win': 0,
                         'win_condition': WinCondition.MOST_LAPS,
                         'team_racing_mode': RacingMode.INDIVIDUAL,
-                        'points_method': None
+                        'points_method': None,
+                        'schedule_callout_interval': 0,
+                        'schedule_countdown_from': 0,
+                        'schedule_skip_staging': 0,
+                        'schedule_start_message': '',
+                        'schedule_zero_message': ''
                     })
                     if migrate_db_api < 46:
                         self.add_coopRaceFormats()
@@ -2731,7 +2736,12 @@ class RHData():
             win_condition=0,
             team_racing_mode=RacingMode.INDIVIDUAL,
             start_behavior=0,
-            points_method=None)
+            points_method=None,
+            schedule_callout_interval=0,
+            schedule_countdown_from=0,
+            schedule_skip_staging=0,
+            schedule_start_message='',
+            schedule_zero_message='')
 
         if init:
             if 'format_name' in init:
@@ -2760,6 +2770,16 @@ class RHData():
                 race_format.team_racing_mode = int(init['team_racing_mode']) if init['team_racing_mode'] else RacingMode.INDIVIDUAL
             if 'points_method' in init:
                 race_format.points_method = init['points_method']
+            if 'schedule_callout_interval' in init:
+                race_format.schedule_callout_interval = max(0, init['schedule_callout_interval']) if isinstance(init['schedule_callout_interval'], int) and not isinstance(init['schedule_callout_interval'], bool) else 0
+            if 'schedule_countdown_from' in init:
+                race_format.schedule_countdown_from = max(0, init['schedule_countdown_from']) if isinstance(init['schedule_countdown_from'], int) and not isinstance(init['schedule_countdown_from'], bool) else 0
+            if 'schedule_skip_staging' in init:
+                race_format.schedule_skip_staging = (1 if init['schedule_skip_staging'] else 0)
+            if 'schedule_start_message' in init:
+                race_format.schedule_start_message = str(init['schedule_start_message']) if init['schedule_start_message'] is not None else ''
+            if 'schedule_zero_message' in init:
+                race_format.schedule_zero_message = str(init['schedule_zero_message']) if init['schedule_zero_message'] is not None else ''
 
         Database.DB_session.add(race_format)
 
@@ -2800,7 +2820,12 @@ class RHData():
             win_condition=source_format.win_condition,
             team_racing_mode=source_format.team_racing_mode,
             start_behavior=source_format.start_behavior,
-            points_method=source_format.points_method)
+            points_method=source_format.points_method,
+            schedule_callout_interval=source_format.schedule_callout_interval,
+            schedule_countdown_from=source_format.schedule_countdown_from,
+            schedule_skip_staging=source_format.schedule_skip_staging,
+            schedule_start_message=source_format.schedule_start_message,
+            schedule_zero_message=source_format.schedule_zero_message)
         Database.DB_session.add(new_format)
 
         new_format = self._filters.run_filters(Flt.RACE_FORMAT_DUPLICATE, new_format, {
@@ -2848,6 +2873,16 @@ class RHData():
             race_format.number_laps_win = data['number_laps_win'] if isinstance(data['number_laps_win'], int) else 0
         if 'team_racing_mode' in data:
             race_format.team_racing_mode = int(data['team_racing_mode']) if data['team_racing_mode'] else RacingMode.INDIVIDUAL
+        if 'schedule_callout_interval' in data:
+            race_format.schedule_callout_interval = max(0, data['schedule_callout_interval']) if isinstance(data['schedule_callout_interval'], int) and not isinstance(data['schedule_callout_interval'], bool) else 0
+        if 'schedule_countdown_from' in data:
+            race_format.schedule_countdown_from = max(0, data['schedule_countdown_from']) if isinstance(data['schedule_countdown_from'], int) and not isinstance(data['schedule_countdown_from'], bool) else 0
+        if 'schedule_skip_staging' in data:
+            race_format.schedule_skip_staging = (1 if data['schedule_skip_staging'] else 0)
+        if 'schedule_start_message' in data:
+            race_format.schedule_start_message = str(data['schedule_start_message']) if data['schedule_start_message'] is not None else ''
+        if 'schedule_zero_message' in data:
+            race_format.schedule_zero_message = str(data['schedule_zero_message']) if data['schedule_zero_message'] is not None else ''
         if 'points_method' in data:
             if data['points_method']:
                 if race_format.points_method:

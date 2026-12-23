@@ -2767,6 +2767,16 @@
 					$('#set_points_params').prop('disabled', locked);
 					$('#set_team_racing_mode').val(rf.team_racing_mode);
 					$('#set_team_racing_mode').prop('disabled', locked);
+					$('#set_schedule_callout_interval').val(rf.schedule_callout_interval || 0);
+					$('#set_schedule_callout_interval').prop('disabled', locked);
+					$('#set_schedule_countdown_from').val(rf.schedule_countdown_from || 0);
+					$('#set_schedule_countdown_from').prop('disabled', locked);
+					$('#set_schedule_skip_staging').val(rf.schedule_skip_staging ? 1 : 0);
+					$('#set_schedule_skip_staging').prop('disabled', locked);
+					$('#set_schedule_start_message').val(rf.schedule_start_message || '');
+					$('#set_schedule_start_message').prop('disabled', locked);
+					$('#set_schedule_zero_message').val(rf.schedule_zero_message || '');
+					$('#set_schedule_zero_message').prop('disabled', locked);
 
 					update_race_format_ui();
 				}
@@ -3017,6 +3027,73 @@
 
 			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
 			rf.team_racing_mode = team_racing_mode;
+		})
+
+		$('#set_schedule_callout_interval').change(function (event) {
+			var format_id = parseInt($('#set_race_format').val());
+			var schedule_callout_interval = Math.max(0, parseIntDefault($(this).val()));
+			$(this).val(schedule_callout_interval);
+			var data = {
+				format_id: format_id,
+				schedule_callout_interval: schedule_callout_interval
+			};
+			socket.emit('alter_race_format', data);
+
+			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
+			rf.schedule_callout_interval = schedule_callout_interval;
+		})
+
+		$('#set_schedule_countdown_from').change(function (event) {
+			var format_id = parseInt($('#set_race_format').val());
+			var schedule_countdown_from = Math.max(0, parseIntDefault($(this).val()));
+			$(this).val(schedule_countdown_from);
+			var data = {
+				format_id: format_id,
+				schedule_countdown_from: schedule_countdown_from
+			};
+			socket.emit('alter_race_format', data);
+
+			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
+			rf.schedule_countdown_from = schedule_countdown_from;
+		})
+
+		$('#set_schedule_skip_staging').change(function (event) {
+			var format_id = parseInt($('#set_race_format').val());
+			var schedule_skip_staging = parseInt($(this).val());
+			var data = {
+				format_id: format_id,
+				schedule_skip_staging: schedule_skip_staging
+			};
+			socket.emit('alter_race_format', data);
+
+			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
+			rf.schedule_skip_staging = schedule_skip_staging;
+		})
+
+		$('#set_schedule_start_message').change(function (event) {
+			var format_id = parseInt($('#set_race_format').val());
+			var schedule_start_message = $(this).val();
+			var data = {
+				format_id: format_id,
+				schedule_start_message: schedule_start_message
+			};
+			socket.emit('alter_race_format', data);
+
+			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
+			rf.schedule_start_message = schedule_start_message;
+		})
+
+		$('#set_schedule_zero_message').change(function (event) {
+			var format_id = parseInt($('#set_race_format').val());
+			var schedule_zero_message = $(this).val();
+			var data = {
+				format_id: format_id,
+				schedule_zero_message: schedule_zero_message
+			};
+			socket.emit('alter_race_format', data);
+
+			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
+			rf.schedule_zero_message = schedule_zero_message;
 		})
 
 		$('#set_points_method').change(function (event) {
@@ -3994,6 +4071,43 @@
 					<option value="1">{{ __('Team Racing') }}</option>
 					<option value="2">{{ __('Co-op Racing') }}</option>
 				</select>
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_callout_interval">{{ __('Scheduled Start Callout Interval (seconds)') }}</label>
+					<p class="desc">{{ __('0 for default callouts') }}</p>
+				</div>
+				<input type="number" id="set_schedule_callout_interval" min="0" max="3600">
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_countdown_from">{{ __('Scheduled Final Countdown (seconds)') }}</label>
+					<p class="desc">{{ __('Count down each second from this value (0 to disable)') }}</p>
+				</div>
+				<input type="number" id="set_schedule_countdown_from" min="0" max="60">
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_skip_staging">{{ __('Scheduled Start Behavior') }}</label>
+				</div>
+				<select id="set_schedule_skip_staging">
+					<option value="0">{{ __('Normal Staging') }}</option>
+					<option value="1">{{ __('Start Immediately (Skip Staging)') }}</option>
+				</select>
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_start_message">{{ __('Scheduled Start Message') }}</label>
+					<p class="desc">{{ __('Spoken when race schedule starts. Use {time} for remaining time.') }}</p>
+				</div>
+				<input type="text" id="set_schedule_start_message">
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_zero_message">{{ __('Scheduled Countdown Zero Message') }}</label>
+					<p class="desc">{{ __('Spoken when scheduled countdown reaches zero') }}</p>
+				</div>
+				<input type="text" id="set_schedule_zero_message">
 			</li>
 		</ol>
 

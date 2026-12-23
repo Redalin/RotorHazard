@@ -432,6 +432,11 @@ class RaceFormat(Base):
     team_racing_mode = DB.Column(DB.Integer, nullable=False)
     start_behavior = DB.Column(DB.Integer, nullable=False)
     points_method = DB.Column(DB.String, nullable=True)
+    schedule_callout_interval = DB.Column(DB.Integer, nullable=False, default=0)
+    schedule_countdown_from = DB.Column(DB.Integer, nullable=False, default=0)
+    schedule_skip_staging = DB.Column(DB.Integer, nullable=False, default=0)
+    schedule_start_message = DB.Column(DB.String, nullable=True)
+    schedule_zero_message = DB.Column(DB.String, nullable=True)
 
     # DEPRECATED: compatibility for 'race_mode' property / renamed to 'unlimited_time'
     @property

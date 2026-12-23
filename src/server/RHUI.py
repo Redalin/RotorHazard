@@ -819,11 +819,22 @@ class RHUI():
     def emit_clear_priority_messages(self):
         self._socket.emit('clear_priority_messages')
 
-    def emit_race_schedule(self):
-        self._socket.emit('race_scheduled', {
+    def emit_race_schedule(self, **params):
+        race_format = self._racecontext.race.format
+        callout_interval = getattr(race_format, 'schedule_callout_interval', 0) if race_format else 0
+        countdown_from = getattr(race_format, 'schedule_countdown_from', 0) if race_format else 0
+        has_start_message = bool((getattr(race_format, 'schedule_start_message', None) or '').strip()) if race_format else False
+        emit_payload = {
             'scheduled': self._racecontext.race.scheduled,
-            'scheduled_at': self._racecontext.race.scheduled_time
-            })
+            'scheduled_at': self._racecontext.race.scheduled_time,
+            'callout_interval': callout_interval,
+            'countdown_from': countdown_from,
+            'has_start_message': has_start_message
+        }
+        if 'nobroadcast' in params:
+            emit('race_scheduled', emit_payload)
+        else:
+            self._socket.emit('race_scheduled', emit_payload)
 
     def emit_race_status(self, **params):
         '''Emits race status.'''
@@ -1643,6 +1654,11 @@ class RHUI():
             raceformat['win_condition'] = race_format.win_condition
             raceformat['team_racing_mode'] = int(race_format.team_racing_mode) if race_format.team_racing_mode else RacingMode.INDIVIDUAL
             raceformat['start_behavior'] = race_format.start_behavior
+            raceformat['schedule_callout_interval'] = race_format.schedule_callout_interval
+            raceformat['schedule_countdown_from'] = race_format.schedule_countdown_from
+            raceformat['schedule_skip_staging'] = race_format.schedule_skip_staging
+            raceformat['schedule_start_message'] = race_format.schedule_start_message or ''
+            raceformat['schedule_zero_message'] = race_format.schedule_zero_message or ''
             raceformat['locked'] = self._racecontext.rhdata.savedRaceMetas_has_raceFormat(race_format.id)
             formats.append(raceformat)
 

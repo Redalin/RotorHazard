@@ -1402,34 +1402,84 @@ var rotorhazard = {
 var defaultAudioSettingsStr = rotorhazard.getAudioSettingsStr(null);
 
 // deferred timer callbacks (time until race)
+function handle_race_scheduled(msg) {
+	if (msg.scheduled) {
+		var deferred_start = msg.scheduled_at * 1000;  // convert seconds (pi) to millis (JS)
+		rotorhazard.timer.deferred.callout_interval = msg.callout_interval || 0;
+		rotorhazard.timer.deferred.countdown_from = msg.countdown_from || 0;
+		rotorhazard.timer.deferred.has_start_message = Boolean(msg.has_start_message);
+		rotorhazard.timer.deferred.start(deferred_start, null);
+	} else {
+		rotorhazard.timer.deferred.callout_interval = 0;
+		rotorhazard.timer.deferred.countdown_from = 0;
+		rotorhazard.timer.deferred.has_start_message = false;
+		rotorhazard.timer.deferred.stop();
+	}
+}
+
+function format_spoken_duration(total_seconds) {
+	var hours = Math.floor(total_seconds / 3600);
+	var minutes = Math.floor((total_seconds % 3600) / 60);
+	var seconds = total_seconds % 60;
+	var parts = [];
+	if (hours > 0) {
+		parts.push(hours + ' ' + __l(hours == 1 ? 'Hour' : 'Hours'));
+	}
+	if (minutes > 0) {
+		parts.push(minutes + ' ' + __l(minutes == 1 ? 'Minute' : 'Minutes'));
+	}
+	if (seconds > 0) {
+		parts.push(seconds + ' ' + __l(seconds == 1 ? 'Second' : 'Seconds'));
+	}
+	return parts.join(' ');
+}
+
 rotorhazard.timer.deferred.callbacks.start = function(timer){
+	timer.last_callout_sec = null;
+	timer.initial_callout_sec = null;
 }
 rotorhazard.timer.deferred.callbacks.step = function(timer){
 	if (!rotorhazard.timer.race.running){  // defer timing to staging/race timers
 		if (rotorhazard.has_server_sync && timer.warn_until < window.performance.now()) {
 			$('.timing-clock .warning').hide();
 		}
-		if (rotorhazard.voice_race_timer != 0) {
-			if (timer.time_tenths < -36000 && !(timer.time_tenths % -36000)) { // 2+ hour callout
-				var hours = timer.time_tenths / -36000;
-				speak('<div>' + __l('Next race begins in') + ' ' + hours + ' ' + __l('Hours') + '</div>', true);
-			} else if (timer.time_tenths == -36000) {
-				speak('<div>' + __l('Next race begins in') + ' 1 ' + __l('Hour') + '</div>', true);
-			} else if (timer.time_tenths == -18000) {
-				speak('<div>' + __l('Next race begins in') + ' 30 ' + __l('Minutes') + '</div>', true);
-			} else if (timer.time_tenths == -6000) {
-				speak('<div>' + __l('Next race begins in') + ' 10 ' + __l('Minutes') + '</div>', true);
-			} else if (timer.time_tenths < -600 && timer.time_tenths >= -3000 && !(timer.time_tenths % 600)) { // 2–5 min callout
-				var minutes = timer.time_tenths / -600;
-				speak('<div>' + __l('Next race begins in') + ' ' + minutes + ' ' + __l('Minutes') + '</div>', true);
-			} else if (timer.time_tenths == -600) {
-				speak('<div>' + __l('Next race begins in') + ' 1 ' + __l('Minute') + '</div>', true);
-			} else if (timer.time_tenths == -300) {
-				speak('<div>' + __l('Next race begins in') + ' 30 ' + __l('Seconds') + '</div>', true);
-			} else if (timer.time_tenths == -100) {
-				speak('<div>' + __l('Next race begins in') + ' 10 ' + __l('Seconds') + '</div>', true);
-			}else if (timer.time_tenths == -50) {
-				speak('<div>' + __l('Next race begins in') + ' 5 ' + __l('Seconds') + '</div>', true);
+		if (rotorhazard.voice_race_timer != 0 && timer.time_tenths < 0 && !(timer.time_tenths % 10)) {
+			var total_seconds = Math.round(timer.time_tenths / -10);
+			if (timer.initial_callout_sec === null) {
+				timer.initial_callout_sec = total_seconds;
+			}
+			var skip_initial = Boolean(timer.has_start_message) && total_seconds >= timer.initial_callout_sec;
+			if (!skip_initial && (timer.last_callout_sec === null || total_seconds < timer.last_callout_sec)) {
+				var callout_interval = timer.callout_interval || 0;
+				var countdown_from = timer.countdown_from || 0;
+				var speech_text = null;
+
+				if (countdown_from > 0 && total_seconds <= countdown_from && total_seconds > 0) {
+					speech_text = String(total_seconds);
+				} else if (callout_interval > 0) {
+					if (!(total_seconds % callout_interval)) {
+						speech_text = format_spoken_duration(total_seconds);
+					}
+				} else if (total_seconds > 3600 && !(total_seconds % 3600)) { // 2+ hour callout
+					speech_text = __l('Next race begins in') + ' ' + (total_seconds / 3600) + ' ' + __l('Hours');
+				} else if (total_seconds == 3600) {
+					speech_text = __l('Next race begins in') + ' 1 ' + __l('Hour');
+				} else if (total_seconds == 1800) {
+					speech_text = __l('Next race begins in') + ' 30 ' + __l('Minutes');
+				} else if (total_seconds == 600) {
+					speech_text = __l('Next race begins in') + ' 10 ' + __l('Minutes');
+				} else if (total_seconds > 60 && total_seconds <= 300 && !(total_seconds % 60)) { // 2–5 min callout
+					speech_text = __l('Next race begins in') + ' ' + (total_seconds / 60) + ' ' + __l('Minutes');
+				} else if (total_seconds == 60) {
+					speech_text = __l('Next race begins in') + ' 1 ' + __l('Minute');
+				} else if (total_seconds == 30 || total_seconds == 10 || total_seconds == 5) {
+					speech_text = __l('Next race begins in') + ' ' + total_seconds + ' ' + __l('Seconds');
+				}
+
+				if (speech_text) {
+					timer.last_callout_sec = total_seconds;
+					speak('<div>' + speech_text + '</div>', true);
+				}
 			}
 		}
 

@@ -567,7 +567,7 @@ class DatabaseAPI():
         return self._racecontext.rhdata.get_raceFormat(format_id)
 
     @callWithDatabaseWrapper
-    def raceformat_add(self, name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None):
+    def raceformat_add(self, name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None, schedule_callout_interval=None, schedule_countdown_from=None, schedule_skip_staging=None, schedule_start_message=None, schedule_zero_message=None):
         data = {}
 
         for name, value in [
@@ -584,6 +584,11 @@ class DatabaseAPI():
             ('number_laps_win', number_laps_win),
             ('team_racing_mode', team_racing_mode),
             ('points_method', points_method),
+            ('schedule_callout_interval', schedule_callout_interval),
+            ('schedule_countdown_from', schedule_countdown_from),
+            ('schedule_skip_staging', schedule_skip_staging),
+            ('schedule_start_message', schedule_start_message),
+            ('schedule_zero_message', schedule_zero_message),
             ]:
             if value is not None:
                 data[name] = value
@@ -611,7 +616,7 @@ class DatabaseAPI():
         return self._racecontext.rhdata.duplicate_raceFormat(source_format_or_id)
 
     @callWithDatabaseWrapper
-    def raceformat_alter(self, raceformat_id, name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None, points_settings=None, attributes=None):
+    def raceformat_alter(self, raceformat_id, name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None, points_settings=None, attributes=None, schedule_callout_interval=None, schedule_countdown_from=None, schedule_skip_staging=None, schedule_start_message=None, schedule_zero_message=None):
         data = {}
 
         if isinstance(attributes, dict):
@@ -638,6 +643,11 @@ class DatabaseAPI():
             ('team_racing_mode', team_racing_mode),
             ('points_method', points_method),
             ('points_settings', points_settings),
+            ('schedule_callout_interval', schedule_callout_interval),
+            ('schedule_countdown_from', schedule_countdown_from),
+            ('schedule_skip_staging', schedule_skip_staging),
+            ('schedule_start_message', schedule_start_message),
+            ('schedule_zero_message', schedule_zero_message),
             ]:
             if value is not None:
                 data[name] = value

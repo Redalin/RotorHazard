@@ -94,14 +94,7 @@
 			return false;
 		}
 
-		socket.on('race_scheduled', function (msg) {
-			if (msg.scheduled) {
-				var deferred_start = msg.scheduled_at * 1000;  // convert seconds (pi) to millis (JS)
-				rotorhazard.timer.deferred.start(deferred_start, null);
-			} else {
-				rotorhazard.timer.deferred.stop();
-			}
-		});
+		socket.on('race_scheduled', handle_race_scheduled);
 
 		socket.on('race_status', function (msg) {
 			rotorhazard.event.race_status = msg;

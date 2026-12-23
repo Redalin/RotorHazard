@@ -1,6 +1,6 @@
 '''RotorHazard server script'''
 RELEASE_VERSION = "4.6.0-dev.4" # Public release version code
-SERVER_API = 50 # Server API version
+SERVER_API = 51 # Server API version
 NODE_API_SUPPORTED = 18 # Minimum supported node version
 NODE_API_BEST = 36 # Most recent node API
 JSON_API = 3 # JSON API version
@@ -3637,10 +3637,7 @@ def on_set_consecutives_count(data):
 @catchLogExceptionsWrapper
 def get_race_scheduled(*args):
     # get current race status; never broadcasts to all
-    emit('race_scheduled', {
-        'scheduled': RaceContext.race.scheduled,
-        'scheduled_at': RaceContext.race.scheduled_time
-    })
+    RaceContext.rhui.emit_race_schedule(nobroadcast=True)
 
 @SOCKET_IO.on('save_callouts')
 @requires_socketio_auth

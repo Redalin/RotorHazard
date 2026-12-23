@@ -218,6 +218,13 @@ __Co-op Racing__ allows all pilots in a race to work as a cooperative group to i
 
 The "%COOP_RACE_INFO%" and "%COOP_RACE_LAP_TOTALS%" variables can be used in callouts with co-op races, see the [Event Actions](#event-actions) section for descriptions. 
 
+Scheduled race behavior can also be customized per format when using "Time Until Race Start" on the Run page:
+* _Scheduled Start Callout Interval_: Interval in seconds for speaking the remaining countdown time (set to `0` for the default milestone callouts).
+* _Scheduled Final Countdown_: Count down each second from this number of seconds remaining (set to `0` to disable).
+* _Scheduled Start Behavior_: Choose _Normal Staging_ to run the format's staging sequence when the countdown reaches zero, or _Start Immediately (Skip Staging)_ to start the race without staging delays or tones.
+* _Scheduled Start Message_: Optional spoken (TTS) message when the race scheduler starts. Use `{time}` to insert the formatted remaining time (e.g. "The next race begins in {time}").
+* _Scheduled Countdown Zero Message_: Optional spoken (TTS) message when the scheduled countdown reaches zero.
+
 #### Data Management
 
 _Backup/Download Database_ can be used to backup the current database (save to a file on the pi and prompt to download it)

@@ -1526,5 +1526,117 @@ class ServerTest(unittest.TestCase):
         text = RHData.doReplace(server.RHAPI, 'Laps %LAP_COUNT% place %POSITION_CALL% done', {}, False)
         self.assertEqual(text, 'Laps  place  done')
 
+    def test_race_schedule_format_options(self):
+        # create a format with custom schedule options via RHAPI and duplicate it
+        db = server.RHAPI.db
+        created = db.raceformat_add(
+            name='Schedule Options Test',
+            unlimited_time=0,
+            race_time_sec=60,
+            staging_fixed_tones=3,
+            start_delay_min_ms=2000,
+            start_delay_max_ms=3000,
+            schedule_callout_interval=10,
+            schedule_countdown_from=5,
+            schedule_skip_staging=1,
+            schedule_start_message='The next race begins in {time}',
+            schedule_zero_message='Go go go',
+        )
+        self.assertEqual(created.schedule_callout_interval, 10)
+        self.assertEqual(created.schedule_countdown_from, 5)
+        self.assertEqual(created.schedule_skip_staging, 1)
+        self.assertEqual(created.schedule_start_message, 'The next race begins in {time}')
+        self.assertEqual(created.schedule_zero_message, 'Go go go')
+
+        dup = db.raceformat_duplicate(created.id)
+        self.assertEqual(dup.schedule_callout_interval, 10)
+        self.assertEqual(dup.schedule_countdown_from, 5)
+        self.assertEqual(dup.schedule_skip_staging, 1)
+        self.assertEqual(dup.schedule_start_message, 'The next race begins in {time}')
+        self.assertEqual(dup.schedule_zero_message, 'Go go go')
+
+        # alter via socket event and verify format_data response
+        self.client.get_received()
+        self.client.emit('alter_race_format', {
+            'format_id': created.id,
+            'schedule_callout_interval': 15,
+            'schedule_countdown_from': 5,
+            'schedule_skip_staging': 1,
+            'schedule_start_message': 'The next race begins in {time}',
+            'schedule_zero_message': 'Race is live',
+        })
+        resp = self.get_response('format_data')
+        matched = [f for f in resp['formats'] if f['id'] == created.id]
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(matched[0]['schedule_callout_interval'], 15)
+        self.assertEqual(matched[0]['schedule_countdown_from'], 5)
+        self.assertEqual(matched[0]['schedule_skip_staging'], 1)
+        self.assertEqual(matched[0]['schedule_start_message'], 'The next race begins in {time}')
+        self.assertEqual(matched[0]['schedule_zero_message'], 'Race is live')
+
+        prev_format = server.RaceContext.race.format
+        try:
+            server.RaceContext.race.format = db.raceformat_by_id(created.id)
+            self.client.get_received()
+
+            # schedule race and check emitted race_scheduled and phonetic_text ({time} expanded)
+            server.RaceContext.race.schedule(30, 0)
+            received = self.client.get_received()
+            sched_msgs = [r['args'][0] for r in received if r['name'] == 'race_scheduled']
+            phonetic_msgs = [r['args'][0] for r in received if r['name'] == 'phonetic_text']
+            self.assertTrue(sched_msgs)
+            self.assertTrue(sched_msgs[-1]['scheduled'])
+            self.assertEqual(sched_msgs[-1]['callout_interval'], 15)
+            self.assertEqual(sched_msgs[-1]['countdown_from'], 5)
+            self.assertTrue(sched_msgs[-1]['has_start_message'])
+            self.assertTrue(any(m['text'] == 'The next race begins in 30 Seconds' and m['domain'] == 'race_timer' for m in phonetic_msgs))
+
+            # verify get_race_scheduled also includes callout_interval and countdown_from
+            self.client.emit('get_race_scheduled')
+            get_sched = self.get_response('race_scheduled')
+            self.assertEqual(get_sched['callout_interval'], 15)
+            self.assertEqual(get_sched['countdown_from'], 5)
+
+            # cancel schedule and verify TTS callout
+            self.client.get_received()
+            server.RaceContext.race.schedule(None)
+            received = self.client.get_received()
+            phonetic_msgs = [r['args'][0] for r in received if r['name'] == 'phonetic_text']
+            self.assertTrue(any(m['text'] == 'Scheduled race cancelled' and m['domain'] == 'race_timer' for m in phonetic_msgs))
+
+            # reschedule and stage from scheduler -> skips staging and speaks zero message
+            server.RaceContext.race.schedule(30, 0, silent=True)
+            self.client.get_received()
+            server.RaceContext.race.stage(from_scheduler=True)
+            received = self.client.get_received()
+            stage_msgs = [r['args'][0] for r in received if r['name'] == 'stage_ready']
+            phonetic_msgs = [r['args'][0] for r in received if r['name'] == 'phonetic_text']
+            self.assertTrue(stage_msgs)
+            self.assertEqual(stage_msgs[-1]['staging_tones'], 0)
+            self.assertFalse(stage_msgs[-1]['hide_stage_timer'])
+            self.assertEqual(stage_msgs[-1]['pi_starts_at_s'], stage_msgs[-1]['pi_staging_at_s'])
+            self.assertTrue(any(m['text'] == 'Race is live' and m['domain'] == 'race_timer' for m in phonetic_msgs))
+
+            # stop/discard and verify manual stage does NOT skip staging or speak zero message
+            server.RaceContext.race.stop()
+            server.RaceContext.race.discard_laps()
+            self.client.get_received()
+            server.RaceContext.race.stage(from_scheduler=False)
+            received = self.client.get_received()
+            stage_msgs = [r['args'][0] for r in received if r['name'] == 'stage_ready']
+            phonetic_msgs = [r['args'][0] for r in received if r['name'] == 'phonetic_text']
+            self.assertTrue(stage_msgs)
+            self.assertGreater(stage_msgs[-1]['staging_tones'], 0)
+            self.assertTrue(stage_msgs[-1]['hide_stage_timer'])
+            self.assertGreater(stage_msgs[-1]['pi_starts_at_s'], stage_msgs[-1]['pi_staging_at_s'])
+            self.assertFalse(any(m['text'] == 'Race is live' for m in phonetic_msgs))
+        finally:
+            server.RaceContext.race.schedule(0, silent=True)
+            server.RaceContext.race.stop()
+            server.RaceContext.race.discard_laps()
+            server.RaceContext.race.format = prev_format
+            db.raceformat_delete(dup.id)
+            db.raceformat_delete(created.id)
+
 if __name__ == '__main__':
     unittest.main()

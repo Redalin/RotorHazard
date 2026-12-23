@@ -1,5 +1,6 @@
 '''Class to hold race management variables.'''
 import dataclasses
+import html
 import logging
 import json
 import RHUtils
@@ -268,6 +269,7 @@ class RHRace():
                         class_format_id = self._racecontext.rhdata.get_raceClass(heat_data.class_id).format_id
                         if class_format_id != RHUtils.FORMAT_ID_NONE:
                             self.format = self._racecontext.rhdata.get_raceFormat(class_format_id)
+                            race_format = self.format
                             self._racecontext.rhui.emit_current_laps()
                             logger.info("Forcing race format from class setting: '{0}' ({1})".format(self.format.name, self.format.id))
 
@@ -319,25 +321,36 @@ class RHRace():
                                        format((now_monotonic - assigned_start) * 1000, data.get('correction_ms', 0) if data else 0))
 
                 if not assigned_start_ok_flag:
-                    staging_fixed_ms = (0 if race_format.staging_fixed_tones <= 1 else race_format.staging_fixed_tones - 1) * 1000
-
-                    staging_random_ms = random.randint(0, race_format.start_delay_max_ms)
-                    hide_stage_timer = (race_format.start_delay_max_ms > 0)
-
-                    staging_total_ms = staging_fixed_ms + race_format.start_delay_min_ms + staging_random_ms
-
-                    if race_format.staging_delay_tones == StagingTones.TONES_NONE:
-                        if staging_total_ms > 0:
-                            staging_tones = race_format.staging_fixed_tones
-                        else:
-                            staging_tones = staging_fixed_ms / 1000
+                    if from_scheduler and race_format and getattr(race_format, 'schedule_skip_staging', 0):
+                        staging_tones = 0
+                        hide_stage_timer = False
+                        self.stage_time_monotonic = monotonic() + stage_signal_leadtime
+                        self.start_time_monotonic = self.stage_time_monotonic
                     else:
-                        staging_tones = staging_total_ms // 1000
-                        if staging_random_ms % 1000:
-                            staging_tones += 1
+                        staging_fixed_ms = (0 if race_format.staging_fixed_tones <= 1 else race_format.staging_fixed_tones - 1) * 1000
 
-                    self.stage_time_monotonic = monotonic() + stage_signal_leadtime
-                    self.start_time_monotonic = self.stage_time_monotonic + (staging_total_ms / 1000 )
+                        staging_random_ms = random.randint(0, race_format.start_delay_max_ms)
+                        hide_stage_timer = (race_format.start_delay_max_ms > 0)
+
+                        staging_total_ms = staging_fixed_ms + race_format.start_delay_min_ms + staging_random_ms
+
+                        if race_format.staging_delay_tones == StagingTones.TONES_NONE:
+                            if staging_total_ms > 0:
+                                staging_tones = race_format.staging_fixed_tones
+                            else:
+                                staging_tones = staging_fixed_ms / 1000
+                        else:
+                            staging_tones = staging_total_ms // 1000
+                            if staging_random_ms % 1000:
+                                staging_tones += 1
+
+                        self.stage_time_monotonic = monotonic() + stage_signal_leadtime
+                        self.start_time_monotonic = self.stage_time_monotonic + (staging_total_ms / 1000 )
+
+                if from_scheduler and race_format:
+                    zero_msg = (getattr(race_format, 'schedule_zero_message', None) or '').strip()
+                    if zero_msg:
+                        self._racecontext.rhui.emit_phonetic_text(html.escape(zero_msg), 'race_timer', priority=True)
 
                 self.start_time_epoch_ms = self._racecontext.serverstate.monotonic_to_epoch_millis(self.start_time_monotonic)
                 self.start_token = random.random()
@@ -1594,22 +1607,53 @@ class RHRace():
             node.first_cross_flag = False
             node.show_crossing_flag = False
 
+    def _format_spoken_duration(self, total_seconds):
+        total_seconds = max(0, int(total_seconds))
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+        parts = []
+        if hours > 0:
+            parts.append("{} {}".format(hours, self.__('Hour') if hours == 1 else self.__('Hours')))
+        if minutes > 0:
+            parts.append("{} {}".format(minutes, self.__('Minute') if minutes == 1 else self.__('Minutes')))
+        if seconds > 0 or not parts:
+            parts.append("{} {}".format(seconds, self.__('Second') if seconds == 1 else self.__('Seconds')))
+        return " ".join(parts)
+
     def schedule(self, s, m=0, force_save=False, silent=False):
         with self._racecontext.rhdata.get_db_session_handle():  # make sure DB session/connection is cleaned up
 
             if s or m:
+                total_seconds = (int(m) * 60) + int(s)
                 self.scheduled = True
-                self.scheduled_time = monotonic() + (int(m) * 60) + int(s)
+                self.scheduled_time = monotonic() + total_seconds
                 self.scheduler_forcing_save = force_save
+
+                race_format = self.format
+                callout_interval = getattr(race_format, 'schedule_callout_interval', 0) if race_format else 0
+                countdown_from = getattr(race_format, 'schedule_countdown_from', 0) if race_format else 0
+                skip_staging = bool(getattr(race_format, 'schedule_skip_staging', 0)) if race_format else False
+                start_msg = (getattr(race_format, 'schedule_start_message', None) or '').strip() if race_format else ''
+                zero_msg = (getattr(race_format, 'schedule_zero_message', None) or '').strip() if race_format else ''
+                if start_msg:
+                    start_msg = start_msg.replace('{time}', self._format_spoken_duration(total_seconds))
 
                 self._racecontext.events.trigger(Evt.RACE_SCHEDULE, {
                     'scheduled_at': self.scheduled_time,
                     'heat_id': self.current_heat,
-                    'forced_save': force_save
+                    'forced_save': force_save,
+                    'callout_interval': callout_interval,
+                    'countdown_from': countdown_from,
+                    'skip_staging': skip_staging,
+                    'start_message': start_msg,
+                    'zero_message': zero_msg
                     })
 
                 if not silent:
                     self._racecontext.rhui.emit_priority_message(self.__("Next race begins in") + " {0:01d}:{1:02d}".format(int(m), int(s)), True)
+                    if start_msg:
+                        self._racecontext.rhui.emit_phonetic_text(html.escape(start_msg), 'race_timer', priority=True)
 
                 logger.info("Scheduling race in {0:01d}:{1:02d}".format(int(m), int(s)))
             else:
@@ -1621,6 +1665,7 @@ class RHRace():
                         })
                     if not silent:
                         self._racecontext.rhui.emit_priority_message(self.__("Scheduled race cancelled"), False)
+                        self._racecontext.rhui.emit_phonetic_text(self.__("Scheduled race cancelled"), 'race_timer', priority=True)
 
             self._racecontext.rhui.emit_race_schedule()
             return True
@@ -2417,7 +2462,7 @@ class RHRace():
 
 
 class RHRaceFormat():
-    def __init__(self, name, unlimited_time, race_time_sec, lap_grace_sec, staging_fixed_tones, start_delay_min_ms, start_delay_max_ms, staging_delay_tones, number_laps_win, win_condition, team_racing_mode, start_behavior, points_method):
+    def __init__(self, name, unlimited_time, race_time_sec, lap_grace_sec, staging_fixed_tones, start_delay_min_ms, start_delay_max_ms, staging_delay_tones, number_laps_win, win_condition, team_racing_mode, start_behavior, points_method, schedule_callout_interval=0, schedule_countdown_from=0, schedule_skip_staging=0, schedule_start_message='', schedule_zero_message=''):
         self.name = name
         self.unlimited_time = unlimited_time
         self.race_time_sec = race_time_sec
@@ -2431,6 +2476,11 @@ class RHRaceFormat():
         self.team_racing_mode = team_racing_mode
         self.start_behavior = start_behavior
         self.points_method = points_method
+        self.schedule_callout_interval = schedule_callout_interval
+        self.schedule_countdown_from = schedule_countdown_from
+        self.schedule_skip_staging = schedule_skip_staging
+        self.schedule_start_message = schedule_start_message
+        self.schedule_zero_message = schedule_zero_message
 
     @classmethod
     def copy(cls, race_format):
@@ -2446,7 +2496,12 @@ class RHRaceFormat():
                             win_condition=race_format.win_condition,
                             team_racing_mode=race_format.team_racing_mode,
                             start_behavior=race_format.start_behavior,
-                            points_method=race_format.points_method)
+                            points_method=race_format.points_method,
+                            schedule_callout_interval=getattr(race_format, 'schedule_callout_interval', 0),
+                            schedule_countdown_from=getattr(race_format, 'schedule_countdown_from', 0),
+                            schedule_skip_staging=getattr(race_format, 'schedule_skip_staging', 0),
+                            schedule_start_message=getattr(race_format, 'schedule_start_message', '') or '',
+                            schedule_zero_message=getattr(race_format, 'schedule_zero_message', '') or '')
 
     @classmethod
     def isDbBased(cls, race_format):

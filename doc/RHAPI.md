@@ -823,6 +823,11 @@ Race formats are represented with the `RaceFormat` class, which has the followin
 - `team_racing_mode` (int): Racing mode, 0 for individual, 1 for team, 2 for co-op
 - `start_behavior` (int): Handling of first crossing
 - `points_method` (String): JSON-serialized arguments for points algorithm
+- `schedule_callout_interval` (int): Periodic countdown callout interval in seconds for scheduled races (`0` for default callouts)
+- `schedule_countdown_from` (int): Count down each second from this number of seconds remaining (`0` to disable)
+- `schedule_skip_staging` (int): True(1) to start immediately without staging when a scheduled countdown reaches zero, False(0) for normal staging
+- `schedule_start_message` (string): Custom spoken (TTS) message when the race scheduler starts (supports `{time}` placeholder)
+- `schedule_zero_message` (string): Custom spoken (TTS) message when the scheduled countdown reaches zero
 
 The sentinel value `RHUtils.FORMAT_ID_NONE` should be used when no race format is defined.
 
@@ -873,7 +878,7 @@ ID of race formats with attribute matching the specified attribute/value combina
 - `name` (string): attribute to match
 - `value` (string): value to match
 
-#### db.raceformat_add(name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None)
+#### db.raceformat_add(name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None, schedule_callout_interval=None, schedule_countdown_from=None, schedule_skip_staging=None, schedule_start_message=None, schedule_zero_message=None)
 Add a new race format to the database. Returns the new `RaceFormat`.
 - `name` _(optional)_ (string): Name for new race format
 - `unlimited_time` _(optional)_ (int): Unlimited Time setting for new race format
@@ -888,12 +893,17 @@ Add a new race format to the database. Returns the new `RaceFormat`.
 - `number_laps_win` _(optional)_ (int): Lap count setting for new race format
 - `team_racing_mode` _(optional)_ (int): Racing mode, 0 for individual, 1 for team, 2 for co-op
 - `points_method` _(optional)_ (string): JSON-serialized arguments for new race format
+- `schedule_callout_interval` _(optional)_ (int): Periodic countdown callout interval in seconds for scheduled races (`0` for default)
+- `schedule_countdown_from` _(optional)_ (int): Count down each second from this number of seconds remaining (`0` to disable)
+- `schedule_skip_staging` _(optional)_ (int): True(1) to skip staging on scheduled start, False(0) for normal staging
+- `schedule_start_message` _(optional)_ (string): Custom spoken message when race schedule starts (supports `{time}` placeholder)
+- `schedule_zero_message` _(optional)_ (string): Custom spoken message when scheduled countdown reaches zero
 
 #### db.raceformat_duplicate(source_format_or_id)
 Duplicate a race format. Returns the new `RaceFormat`.
 - `source_format_or_id` (int|RaceFormat): Either a race format object or the ID of a race format
 
-#### db.raceformat_alter(raceformat_id, name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None, points_settings=None, attributes=None)
+#### db.raceformat_alter(raceformat_id, name=None, unlimited_time=None, race_time_sec=None, lap_grace_sec=None, staging_fixed_tones=None, staging_delay_tones=None, start_delay_min_ms=None, start_delay_max_ms=None, start_behavior=None, win_condition=None, number_laps_win=None, team_racing_mode=None, points_method=None, points_settings=None, attributes=None, schedule_callout_interval=None, schedule_countdown_from=None, schedule_skip_staging=None, schedule_start_message=None, schedule_zero_message=None)
 Alter race format data. Returns tuple of this `RaceFormat` and affected races as `list[SavedRace]`.
 - `raceformat_id` (int): ID of race format to alter
 - `name` _(optional)_ (string): Name for new race format
@@ -911,6 +921,11 @@ Alter race format data. Returns tuple of this `RaceFormat` and affected races as
 - `points_method` _(optional)_ (string): JSON-serialized arguments for new race format
 - `points_settings`  _(optional)_ (dict): arguments to pass to class ranking
 - `attributes` _(optional)_ (dict): Attributes to alter, attribute values assigned to respective keys
+- `schedule_callout_interval` _(optional)_ (int): Periodic countdown callout interval in seconds for scheduled races (`0` for default)
+- `schedule_countdown_from` _(optional)_ (int): Count down each second from this number of seconds remaining (`0` to disable)
+- `schedule_skip_staging` _(optional)_ (int): True(1) to skip staging on scheduled start, False(0) for normal staging
+- `schedule_start_message` _(optional)_ (string): Custom spoken message when race schedule starts (supports `{time}` placeholder)
+- `schedule_zero_message` _(optional)_ (string): Custom spoken message when scheduled countdown reaches zero
 
 #### db.raceformat_delete(raceformat_id)
 Delete race format. Fails if race class has saved races associated, is assigned to the active race, or is the last format in database. Returns `boolean` success status.
