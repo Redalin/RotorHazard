@@ -62,6 +62,7 @@ class RHRace():
         self.scheduled = False # Whether to start a race when time
         self.scheduled_time = 0 # Start race when time reaches this value
         self.scheduler_forcing_save = False # Scheduler will force race status to ready by saving active race if needed
+        self.schedule_token = False # Check schedule callout thread matches current schedule
         self.start_token = False # Check start thread matches correct stage sequence
         self.staging_tones = 0 # number of staging tones to play before race start
         # status
@@ -1629,6 +1630,7 @@ class RHRace():
                 self.scheduled = True
                 self.scheduled_time = monotonic() + total_seconds
                 self.scheduler_forcing_save = force_save
+                self.schedule_token = random.random()
 
                 race_format = self.format
                 callout_interval = getattr(race_format, 'schedule_callout_interval', 0) if race_format else 0
@@ -1654,12 +1656,22 @@ class RHRace():
                     self._racecontext.rhui.emit_priority_message(self.__("Next race begins in") + " {0:01d}:{1:02d}".format(int(m), int(s)), True)
                     if start_msg:
                         self._racecontext.rhui.emit_phonetic_text(html.escape(start_msg), 'race_timer', priority=True)
+                    if callout_interval > 0 or countdown_from > 0:
+                        gevent.spawn(
+                            self.race_schedule_callout_thread,
+                            self.schedule_token,
+                            total_seconds,
+                            callout_interval,
+                            countdown_from,
+                            bool(start_msg),
+                        )
 
                 logger.info("Scheduling race in {0:01d}:{1:02d}".format(int(m), int(s)))
             else:
                 if self.scheduled:
                     self.scheduled = False
                     self.scheduler_forcing_save = False
+                    self.schedule_token = False
                     self._racecontext.events.trigger(Evt.RACE_SCHEDULE_CANCEL, {
                         'heat_id': self.current_heat,
                         })
@@ -1669,6 +1681,33 @@ class RHRace():
 
             self._racecontext.rhui.emit_race_schedule()
             return True
+
+    @catchLogExceptionsWrapper
+    def race_schedule_callout_thread(self, schedule_token, total_seconds, callout_interval, countdown_from, has_start_message):
+        APP.app_context().push()
+        thresholds = set()
+        max_sec = total_seconds - 1 if has_start_message else total_seconds
+        if callout_interval > 0:
+            sec = (max_sec // callout_interval) * callout_interval
+            while sec > 0:
+                thresholds.add(sec)
+                sec -= callout_interval
+        if countdown_from > 0:
+            for sec in range(min(countdown_from, max_sec), 0, -1):
+                thresholds.add(sec)
+
+        for sec_remaining in sorted(thresholds, reverse=True):
+            target_time = self.scheduled_time - sec_remaining
+            sleep_time = target_time - monotonic()
+            if sleep_time > 0:
+                gevent.sleep(sleep_time)
+            if not self.scheduled or self.schedule_token != schedule_token:
+                return
+            if countdown_from > 0 and sec_remaining <= countdown_from:
+                text = str(sec_remaining)
+            else:
+                text = self._format_spoken_duration(sec_remaining)
+            self._racecontext.rhui.emit_phonetic_text(text, 'race_timer', priority=True)
 
     def init_node_finished_flags(self, heatNodes):
         self.node_has_finished = {}
