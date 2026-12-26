@@ -2788,6 +2788,7 @@
 			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
 
 			$('.format-race-duration-fields').prop('hidden', (rf.unlimited_time != 0));
+			$('.format-staging-fields').prop('hidden', Boolean(rf.schedule_skip_staging));
 			$('#format-laps-to-win-field').prop('hidden', (rf.win_condition != 2));
 
 			var issues = []
@@ -3068,6 +3069,7 @@
 
 			var rf = rotorhazard.event.race_formats.find(obj => {return obj.id == format_id});
 			rf.schedule_skip_staging = schedule_skip_staging;
+			update_race_format_ui();
 		})
 
 		$('#set_schedule_start_message').change(function (event) {
@@ -3996,12 +3998,49 @@
 			</li>
 			<li>
 				<div class="label-block">
+					<label for="set_schedule_callout_interval">{{ __('Scheduled Start Callout Interval (seconds)') }}</label>
+					<p class="desc">{{ __('How often to call time remaining until scheduled start (0 for default)') }}</p>
+				</div>
+				<input type="number" id="set_schedule_callout_interval" min="0" max="3600">
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_countdown_from">{{ __('Scheduled Start Final Countdown (seconds)') }}</label>
+					<p class="desc">{{ __('Count down each remaining second from this value (0 to disable)') }}</p>
+				</div>
+				<input type="number" id="set_schedule_countdown_from" min="0" max="60">
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_skip_staging">{{ __('Scheduled Start Behavior') }}</label>
+				</div>
+				<select id="set_schedule_skip_staging">
+					<option value="0">{{ __('Normal Staging') }}</option>
+					<option value="1">{{ __('Start Immediately (Skip Staging)') }}</option>
+				</select>
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_start_message">{{ __('Scheduled Start Message') }}</label>
+					<p class="desc">{{ __('Spoken when race schedule starts. Use {time} for remaining time.') }}</p>
+				</div>
+				<input type="text" id="set_schedule_start_message">
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_schedule_zero_message">{{ __('Scheduled Countdown Zero Message') }}</label>
+					<p class="desc">{{ __('Spoken when scheduled countdown reaches zero') }}</p>
+				</div>
+				<input type="text" id="set_schedule_zero_message">
+			</li>
+			<li class="format-staging-fields">
+				<div class="label-block">
 				<label for="set_staging_fixed_tones">{{ __('Prestage Tones') }}</label>
 					<p class="desc">{{ __('Fixed tones per second before staging') }}</p>
 				</div>
 				<input type="number" id="set_staging_fixed_tones" min="0" max="999">
 			</li>
-			<li>
+			<li class="format-staging-fields">
 				<div class="label-block">
 					<label for="set_staging_delay_tones">{{ __('Staging Tones') }}</label>
 				</div>
@@ -4010,13 +4049,13 @@
 					<option value="0">{{ __('None') }}</option>
 				</select>
 			</li>
-			<li>
+			<li class="format-staging-fields">
 				<div class="label-block">
 					<label for="set_start_delay_min">{{ __('Minimum Staging Time (seconds)') }}</label>
 				</div>
 				<input type="number" id="set_start_delay_min" min="0" max="99.9" step="0.1">
 			</li>
-			<li>
+			<li class="format-staging-fields">
 				<div class="label-block">
 					<label for="set_start_delay_max">{{ __('Random Staging Time (seconds)') }}</label>
 					<p class="desc">{{ __('Staging timer hidden if above 0') }}</p>
@@ -4071,43 +4110,6 @@
 					<option value="1">{{ __('Team Racing') }}</option>
 					<option value="2">{{ __('Co-op Racing') }}</option>
 				</select>
-			</li>
-			<li>
-				<div class="label-block">
-					<label for="set_schedule_callout_interval">{{ __('Scheduled Start Callout Interval (seconds)') }}</label>
-					<p class="desc">{{ __('0 for default callouts') }}</p>
-				</div>
-				<input type="number" id="set_schedule_callout_interval" min="0" max="3600">
-			</li>
-			<li>
-				<div class="label-block">
-					<label for="set_schedule_countdown_from">{{ __('Scheduled Final Countdown (seconds)') }}</label>
-					<p class="desc">{{ __('Count down each second from this value (0 to disable)') }}</p>
-				</div>
-				<input type="number" id="set_schedule_countdown_from" min="0" max="60">
-			</li>
-			<li>
-				<div class="label-block">
-					<label for="set_schedule_skip_staging">{{ __('Scheduled Start Behavior') }}</label>
-				</div>
-				<select id="set_schedule_skip_staging">
-					<option value="0">{{ __('Normal Staging') }}</option>
-					<option value="1">{{ __('Start Immediately (Skip Staging)') }}</option>
-				</select>
-			</li>
-			<li>
-				<div class="label-block">
-					<label for="set_schedule_start_message">{{ __('Scheduled Start Message') }}</label>
-					<p class="desc">{{ __('Spoken when race schedule starts. Use {time} for remaining time.') }}</p>
-				</div>
-				<input type="text" id="set_schedule_start_message">
-			</li>
-			<li>
-				<div class="label-block">
-					<label for="set_schedule_zero_message">{{ __('Scheduled Countdown Zero Message') }}</label>
-					<p class="desc">{{ __('Spoken when scheduled countdown reaches zero') }}</p>
-				</div>
-				<input type="text" id="set_schedule_zero_message">
 			</li>
 		</ol>
 
