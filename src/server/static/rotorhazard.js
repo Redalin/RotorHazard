@@ -1194,6 +1194,8 @@ var rotorhazard = {
 	voice_team_lap_count: 1, // speak team lap counts
 	voice_lap_time: 1, // speak lap times
 	voice_race_timer: 2, // speak race timer
+	voice_race_countdown_frequency: 10, // scheduled race countdown announcement frequency (seconds, 0 = off)
+	voice_race_countdown_final: 10, // scheduled race final per-second countdown (seconds, 0 = off)
 	voice_race_winner: 1, // speak race winner
 	voice_split_timer: 0, // split timer
 	voice_if_node_finished: 0, // call laps after pilot completed
@@ -1276,6 +1278,8 @@ var rotorhazard = {
 		{ name: 'rotorhazard.voice_team_lap_count', getVal: function() {return rotorhazard.voice_team_lap_count;}, setVal: function(val) {rotorhazard.voice_team_lap_count = parseIntOrBoolean(val);}, isAudio: true },
 		{ name: 'rotorhazard.voice_lap_time', getVal: function() {return rotorhazard.voice_lap_time;}, setVal: function(val) {rotorhazard.voice_lap_time = parseIntOrBoolean(val);}, isAudio: true },
 		{ name: 'rotorhazard.voice_race_timer', getVal: function() {return rotorhazard.voice_race_timer;}, setVal: function(val) {rotorhazard.voice_race_timer = parseIntOrBoolean(val);}, isAudio: true },
+		{ name: 'rotorhazard.voice_race_countdown_frequency', getVal: function() {return rotorhazard.voice_race_countdown_frequency;}, setVal: function(val) {rotorhazard.voice_race_countdown_frequency = parseJsonStr(val);}, isAudio: true },
+		{ name: 'rotorhazard.voice_race_countdown_final', getVal: function() {return rotorhazard.voice_race_countdown_final;}, setVal: function(val) {rotorhazard.voice_race_countdown_final = parseJsonStr(val);}, isAudio: true },
 		{ name: 'rotorhazard.voice_race_winner', getVal: function() {return rotorhazard.voice_race_winner;}, setVal: function(val) {rotorhazard.voice_race_winner = parseIntOrBoolean(val);}, isAudio: true },
 		{ name: 'rotorhazard.voice_if_node_finished', getVal: function() {return rotorhazard.voice_if_node_finished;}, setVal: function(val) {rotorhazard.voice_if_node_finished = parseIntOrBoolean(val);}, isAudio: true },
 		{ name: 'rotorhazard.voice_split_timer', getVal: function() {return rotorhazard.voice_split_timer;}, setVal: function(val) {rotorhazard.voice_split_timer = parseJsonStr(val);}, isAudio: true },
@@ -1402,6 +1406,23 @@ var rotorhazard = {
 var defaultAudioSettingsStr = rotorhazard.getAudioSettingsStr(null);
 
 // deferred timer callbacks (time until race)
+function format_countdown_speech(total_seconds) {
+	var hours = Math.floor(total_seconds / 3600);
+	var minutes = Math.floor((total_seconds % 3600) / 60);
+	var seconds = total_seconds % 60;
+	var parts = [];
+	if (hours > 0) {
+		parts.push(hours + ' ' + (hours == 1 ? __l('Hour') : __l('Hours')));
+	}
+	if (minutes > 0) {
+		parts.push(minutes + ' ' + (minutes == 1 ? __l('Minute') : __l('Minutes')));
+	}
+	if (seconds > 0) {
+		parts.push(seconds + ' ' + (seconds == 1 ? __l('Second') : __l('Seconds')));
+	}
+	return parts.join(' ');
+}
+
 rotorhazard.timer.deferred.callbacks.start = function(timer){
 }
 rotorhazard.timer.deferred.callbacks.step = function(timer){
@@ -1409,27 +1430,18 @@ rotorhazard.timer.deferred.callbacks.step = function(timer){
 		if (rotorhazard.has_server_sync && timer.warn_until < window.performance.now()) {
 			$('.timing-clock .warning').hide();
 		}
-		if (rotorhazard.voice_race_timer != 0) {
-			if (timer.time_tenths < -36000 && !(timer.time_tenths % -36000)) { // 2+ hour callout
-				var hours = timer.time_tenths / -36000;
-				speak('<div>' + __l('Next race begins in') + ' ' + hours + ' ' + __l('Hours') + '</div>', true);
-			} else if (timer.time_tenths == -36000) {
-				speak('<div>' + __l('Next race begins in') + ' 1 ' + __l('Hour') + '</div>', true);
-			} else if (timer.time_tenths == -18000) {
-				speak('<div>' + __l('Next race begins in') + ' 30 ' + __l('Minutes') + '</div>', true);
-			} else if (timer.time_tenths == -6000) {
-				speak('<div>' + __l('Next race begins in') + ' 10 ' + __l('Minutes') + '</div>', true);
-			} else if (timer.time_tenths < -600 && timer.time_tenths >= -3000 && !(timer.time_tenths % 600)) { // 2–5 min callout
-				var minutes = timer.time_tenths / -600;
-				speak('<div>' + __l('Next race begins in') + ' ' + minutes + ' ' + __l('Minutes') + '</div>', true);
-			} else if (timer.time_tenths == -600) {
-				speak('<div>' + __l('Next race begins in') + ' 1 ' + __l('Minute') + '</div>', true);
-			} else if (timer.time_tenths == -300) {
-				speak('<div>' + __l('Next race begins in') + ' 30 ' + __l('Seconds') + '</div>', true);
-			} else if (timer.time_tenths == -100) {
-				speak('<div>' + __l('Next race begins in') + ' 10 ' + __l('Seconds') + '</div>', true);
-			}else if (timer.time_tenths == -50) {
-				speak('<div>' + __l('Next race begins in') + ' 5 ' + __l('Seconds') + '</div>', true);
+		// announce slightly ahead of the displayed second to offset speech latency
+		var announce_lead_tenths = 2;
+		var lead_tenths = -timer.time_tenths - announce_lead_tenths;
+		if (lead_tenths > 0 && lead_tenths % 10 == 0) {
+			var seconds_remaining = lead_tenths / 10;
+			var final_seconds = parseInt(rotorhazard.voice_race_countdown_final, 10) || 0;
+			var frequency = parseInt(rotorhazard.voice_race_countdown_frequency, 10) || 0;
+
+			if (final_seconds > 0 && seconds_remaining <= final_seconds) {
+				speak('<div>' + seconds_remaining + '</div>', true);
+			} else if (frequency > 0 && seconds_remaining % frequency == 0) {
+				speak('<div>' + format_countdown_speech(seconds_remaining) + '</div>', true);
 			}
 		}
 

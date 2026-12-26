@@ -246,7 +246,7 @@ All audio controls are local to the browser and device where you set them, inclu
 
 Voice select chooses the text-to-speech engine. Available selections are provided by the web browser and operating system.
 
-Announcements allow the user to choose to hear each pilot's callsign, lap number, and/or lap time as they cross. The "Race Clock" announcement will periodically call out how much time has elapsed or is remaining, depending on the timer mode in the race format. "Team/Co-op Lap Total" applies when "Team Racing Mode" or "Co-op Racing Mode" is enabled, and configures whether or not the lap total for the pilot group is announced on each lap. The "On Team/Co-op Races (short call)" option will result in a short version of the callout (simply "Lap X").
+Announcements allow the user to choose to hear each pilot's callsign, lap number, and/or lap time as they cross. The "Race Clock" announcement will periodically call out how much time has elapsed or is remaining, depending on the timer mode in the race format. "Race Scheduler Countdown" sets how frequently remaining time is announced while a scheduled race is counting down (in seconds, or 0 to disable), and "Race Scheduler Countdown to Start" sets how many final seconds are called out one by one before the scheduled race starts (0 to disable). "Team/Co-op Lap Total" applies when "Team Racing Mode" or "Co-op Racing Mode" is enabled, and configures whether or not the lap total for the pilot group is announced on each lap. The "On Team/Co-op Races (short call)" option will result in a short version of the callout (simply "Lap X").
 
 Voice volume, rate, and pitch control all text-to-speech announcements. "Tone Volume" controls race start and end signals.
 

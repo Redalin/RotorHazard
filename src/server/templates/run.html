@@ -71,6 +71,10 @@
 			$('#voice_team_lap_count').val(rotorhazard.voice_team_lap_count);
 			$('#voice_lap_time').val(rotorhazard.voice_lap_time);
 			$('#voice_race_timer').val(rotorhazard.voice_race_timer);
+			$('#set_announce_frequency').val(rotorhazard.voice_race_countdown_frequency);
+			rhui.updateRangeValue($('#set_announce_frequency'));
+			$('#set_announce_final_seconds').val(rotorhazard.voice_race_countdown_final);
+			rhui.updateRangeValue($('#set_announce_final_seconds'));
 			$('#voice_race_winner').val(rotorhazard.voice_race_winner);
 			$('#voice_if_node_finished').val(rotorhazard.voice_if_node_finished);
 			$('#voice_split_timer').val(rotorhazard.voice_split_timer);
@@ -1224,6 +1228,16 @@
 
 		$('#voice_race_timer').change(function (event) {
 			rotorhazard.voice_race_timer = parseInt($(this).val());
+			rotorhazard.saveData();
+		});
+
+		$('#set_announce_frequency').change(function (event) {
+			rotorhazard.voice_race_countdown_frequency = parseInt($(this).val(), 10);
+			rotorhazard.saveData();
+		});
+
+		$('#set_announce_final_seconds').change(function (event) {
+			rotorhazard.voice_race_countdown_final = parseInt($(this).val(), 10);
 			rotorhazard.saveData();
 		});
 
@@ -3030,6 +3044,26 @@
 						<option value="2">{{ __('Only on Fixed-time Races') }}</option>
 						<option value="1">{{ __('Always') }}</option>
 					</select>
+				</li>
+				<li>
+					<div class="label-block">
+						<label for="set_announce_frequency">{{ __('Race Scheduler Countdown') }}</label>
+						<p class="desc">{{ __('Frequency of race countdown announcements') }}</p>
+					</div>
+					<div class="uifield-range">
+						<input type="range" id="set_announce_frequency" min="0" max="60" data-value-suffix=" {{ __('Seconds') }}">
+						<output class="uifield-range-value" id="announce_frequency_value" for="set_announce_frequency"></output>
+					</div>
+				</li>
+				<li>
+					<div class="label-block">
+						<label for="set_announce_final_seconds">{{ __('Race Scheduler Countdown to Start') }}</label>
+						<p class="desc">{{ __('How many seconds to callout before the race starts') }}</p>
+					</div>
+					<div class="uifield-range">
+						<input type="range" id="set_announce_final_seconds" min="0" max="20" data-value-suffix=" {{ __('Seconds') }}">
+						<output class="uifield-range-value" id="announce_final_seconds_value" for="set_announce_final_seconds"></output>
+					</div>
 				</li>
 				<li>
 					<div class="label-block">
