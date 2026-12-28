@@ -80,6 +80,10 @@
 			$('#voice_if_node_finished').val(rotorhazard.voice_if_node_finished);
 			$('#voice_split_timer').val(rotorhazard.voice_split_timer);
 			$('#voice_race_leader').val(rotorhazard.voice_race_leader);
+			$('#set_voice_scheduled_countdown_frequency').val(rotorhazard.voice_scheduled_countdown_frequency);
+			rhui.updateRangeValue($('#set_voice_scheduled_countdown_frequency'));
+			$('#set_voice_scheduled_final_seconds').val(rotorhazard.voice_scheduled_final_seconds);
+			rhui.updateRangeValue($('#set_voice_scheduled_final_seconds'));
 			$().articulate('volume', rotorhazard.voice_volume);
 			$('#set_voice_volume').val(volume_logsl.position(rotorhazard.voice_volume));
 			rhui.updateRangeValue($('#set_voice_volume'));
@@ -783,6 +787,16 @@
 
 		$('#voice_race_leader').change(function (event) {
 			rotorhazard.voice_race_leader = parseInt($(this).val());
+			rotorhazard.saveData();
+		});
+
+		$('#set_voice_scheduled_countdown_frequency').change(function (event) {
+			rotorhazard.voice_scheduled_countdown_frequency = parseInt($(this).val());
+			rotorhazard.saveData();
+		});
+
+		$('#set_voice_scheduled_final_seconds').change(function (event) {
+			rotorhazard.voice_scheduled_final_seconds = parseInt($(this).val());
 			rotorhazard.saveData();
 		});
 
@@ -2878,6 +2892,26 @@
 						<option value="19">{{ __('After 19 Seconds') }}</option>
 					</select>
 				</li>
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_voice_scheduled_countdown_frequency">{{ __('Scheduled Start Countdown Frequency (seconds)') }}</label>
+					<p class="desc">{{ __('How often to call out the time remaining until start. 0=disabled') }}</p>
+				</div>
+				<div class="uifield-range">
+					<input type="range" id="set_voice_scheduled_countdown_frequency" min="0" max="60" step="1" data-value-suffix="s">
+					<output class="uifield-range-value" id="voice_scheduled_countdown_frequency_value" for="set_voice_scheduled_countdown_frequency"></output>
+				</div>
+			</li>
+			<li>
+				<div class="label-block">
+					<label for="set_voice_scheduled_final_seconds">{{ __('Scheduled Start Final Seconds Callout') }}</label>
+					<p class="desc">{{ __('How many final seconds to countdown. 0=disabled') }}</p>
+				</div>
+				<div class="uifield-range">
+					<input type="range" id="set_voice_scheduled_final_seconds" min="0" max="15" step="1" data-value-suffix="s">
+					<output class="uifield-range-value" id="voice_scheduled_final_seconds_value" for="set_voice_scheduled_final_seconds"></output>
+				</div>
 			</li>
 			<li>
 				<div class="label-block">
